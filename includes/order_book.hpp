@@ -9,6 +9,7 @@ struct Order {
     OrderType type;
     double price;
     int quantity;
+    int id;
 };
 
 struct Trade {
@@ -18,12 +19,16 @@ struct Trade {
 
 class OrderBook {
 public:
-    void addOrder(const Order& order);
+    ~OrderBook() = default;
+    OrderBook(const OrderBook& rhs) = default;
+    OrderBook& operator=(const OrderBook& rhs) = default;
+
     std::vector<Trade> matchOrders();
     void addOrder(const Order& order);
-    bool cancelOrder(int orderId);
-    bool editOrder(int orderId, double newPrice, int newQuantity);
+    void cancelOrder(int orderId);
+    void amendOrder(int orderId, double newPrice, int newQuantity);
 private:
     std::vector<Order> buyOrders;
     std::vector<Order> sellOrders;
+    int nextOrderId = 1;
 };
