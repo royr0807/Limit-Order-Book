@@ -8,12 +8,12 @@ std::vector<Trade> OrderBook::matchOrders() {
     while (!buyOrders.empty() && !sellOrders.empty()) {
         int maxBuyIndex = 0;
         int minSellIndex = 0;
-        for (int i = 0; i < buyOrders.size(); ++i) {
+        for (size_t i = 0; i < buyOrders.size(); ++i) {
             if (buyOrders[i].price > buyOrders[maxBuyIndex].price) {
                 maxBuyIndex = i;
             }
         }
-        for (int i = 0; i < sellOrders.size(); ++i) {
+        for (size_t i = 0; i < sellOrders.size(); ++i) {
             if (sellOrders[i].price < sellOrders[minSellIndex].price) {
                 minSellIndex = i;
             }
@@ -52,13 +52,13 @@ AddResult OrderBook::addOrder(const Order& order) {
 }
 
 void OrderBook::cancelOrder(int orderId) {
-    for (int i = 0; i < buyOrders.size(); ++i) {
+    for (size_t i = 0; i < buyOrders.size(); ++i) {
         if (buyOrders[i].id == orderId) {
             buyOrders.erase(buyOrders.begin() + i);
             return;
         }
     }
-    for (int i = 0; i < sellOrders.size(); ++i) {
+    for (size_t i = 0; i < sellOrders.size(); ++i) {
         if (sellOrders[i].id == orderId) {
             sellOrders.erase(sellOrders.begin() + i);
             return;
