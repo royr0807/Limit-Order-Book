@@ -21,8 +21,11 @@ std::vector<Trade> OrderBook::matchOrders() {
         if (buyOrders[maxBuyIndex].price < sellOrders[minSellIndex].price) {
             return trades;
         }
-        int fillQuantity = std::min(buyOrders[maxBuyIndex].quantity, sellOrders[minSellIndex].quantity);
-        Trade trade{sellOrders[minSellIndex].price, fillQuantity};
+        const Order& buy = buyOrders[maxBuyIndex];
+        const Order& sell = sellOrders[minSellIndex];
+        int fillQuantity = std::min(buy.quantity, sell.quantity);
+        double tradePrice = buy.sequence < sell.sequence ? buy.price : sell.price;
+        Trade trade{tradePrice, fillQuantity};
         trades.push_back(trade);
         buyOrders[maxBuyIndex].quantity -= fillQuantity;
         sellOrders[minSellIndex].quantity -= fillQuantity;
@@ -33,18 +36,19 @@ std::vector<Trade> OrderBook::matchOrders() {
     return trades;
 }
 
-void OrderBook::addOrder(const Order& order) {
-    if (order.quantity <= 0) {
-        throw std::invalid_argument("Order quantity must be greater than zero.");
+AddResult OrderBook::addOrder(const Order& order) {
+    if (order.quantity <= 0 || order.price <= 0) {
+        throw std::invalid_argument("Order quantity and price must be greater than zero.");
     }
     Order newOrder = order;
     newOrder.id = nextOrderId++;
+    newOrder.sequence = nextSequence++;
     if (order.type == OrderType::BUY) {
         buyOrders.push_back(newOrder);
     } else {
         sellOrders.push_back(newOrder);
     }
-    matchOrders();
+    return {newOrder.id, matchOrders()};
 }
 
 void OrderBook::cancelOrder(int orderId) {
@@ -62,24 +66,40 @@ void OrderBook::cancelOrder(int orderId) {
     }
 }
 
-void OrderBook::amendOrder(int orderId, double newPrice, int newQuantity) {
+std::vector<Trade> OrderBook::amendOrder(int orderId, double newPrice, int newQuantity) {
     if (newQuantity <= 0 || newPrice <= 0) {
         throw std::invalid_argument("Order quantity and price must be greater than zero.");
     }
     for (auto& order : buyOrders) {
         if (order.id == orderId) {
-            order.price = newPrice;
-            order.quantity = newQuantity;
-            matchOrders();
-            return;
+            if (newPrice == order.price && newQuantity <= order.quantity) {
+                order.quantity = newQuantity;
+                return matchOrders();
+            }
+            Order newOrder = order;
+            newOrder.price = newPrice;
+            newOrder.quantity = newQuantity;
+            newOrder.sequence = nextSequence++;
+            buyOrders.erase(std::remove_if(buyOrders.begin(), buyOrders.end(),
+                [orderId](const Order& o) { return o.id == orderId; }), buyOrders.end());
+            buyOrders.push_back(newOrder);
+            return matchOrders();
         }
     }
     for (auto& order : sellOrders) {
         if (order.id == orderId) {
-            order.price = newPrice;
-            order.quantity = newQuantity;
-            matchOrders();
-            return;
+            if (newPrice == order.price && newQuantity <= order.quantity) {
+                order.quantity = newQuantity;
+                return matchOrders();
+            }
+            Order newOrder = order;
+            newOrder.price = newPrice;
+            newOrder.quantity = newQuantity;
+            newOrder.sequence = nextSequence++;
+            sellOrders.erase(std::remove_if(sellOrders.begin(), sellOrders.end(),
+                [orderId](const Order& o) { return o.id == orderId; }), sellOrders.end());
+            sellOrders.push_back(newOrder);
+            return matchOrders();
         }
     }
     throw std::invalid_argument("Order not found.");

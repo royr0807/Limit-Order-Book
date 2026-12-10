@@ -10,6 +10,7 @@ struct Order {
     double price;
     int quantity;
     int id;
+    int sequence;
 };
 
 struct Trade {
@@ -17,18 +18,22 @@ struct Trade {
     int quantity;
 };
 
+struct AddResult {
+    int orderId;
+    std::vector<Trade> trades;
+};
+
 class OrderBook {
 public:
-    ~OrderBook() = default;
-    OrderBook(const OrderBook& rhs) = default;
-    OrderBook& operator=(const OrderBook& rhs) = default;
+    OrderBook() = default;
 
     std::vector<Trade> matchOrders();
-    void addOrder(const Order& order);
+    AddResult addOrder(const Order& order);
     void cancelOrder(int orderId);
-    void amendOrder(int orderId, double newPrice, int newQuantity);
+    std::vector<Trade> amendOrder(int orderId, double newPrice, int newQuantity);
 private:
     std::vector<Order> buyOrders;
     std::vector<Order> sellOrders;
     int nextOrderId = 1;
+    int nextSequence = 1;
 };
