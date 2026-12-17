@@ -8,7 +8,7 @@ int main() {
     using Clock = std::chrono::steady_clock;
     const int numSamples = 10000;
 
-    for (int bookSize : {100, 1000, 10000}) {
+    for (int bookSize : {1000, 10000, 1000000}) {
         OrderBook book;
         std::mt19937 rng(42);
         std::uniform_int_distribution<int> offset(1, 50);
@@ -19,7 +19,9 @@ int main() {
         }
         
         std::vector<std::chrono::duration<double, std::nano>> durations;
+        std::vector<std::chrono::duration<double, std::nano>> cancels;
         durations.reserve(numSamples);
+        cancels.reserve(numSamples);
 
         for (int i = 0; i < numSamples; ++i) {
             Order order;
@@ -29,17 +31,27 @@ int main() {
             else {
                 order = {OrderType::SELL, 100.0 + offset(rng), 10, 0, 0};
             }
-            auto start = Clock::now();
+            auto startAdd = Clock::now();
             AddResult result = book.addOrder(order);
-            auto end = Clock::now();
+            auto endAdd = Clock::now();
 
-            durations.push_back(end - start);
-            book.cancelOrder(result.orderId); 
+            durations.push_back(endAdd - startAdd);
+
+            auto startCancel = Clock::now();
+            book.cancelOrder(result.orderId);
+            auto endCancel = Clock::now();
+            
+            cancels.push_back(endCancel - startCancel);
         }
 
         std::sort(durations.begin(), durations.end());
+        std::sort(cancels.begin(), cancels.end());
         std::cout << "Book size " << bookSize
-          << " | median " << durations[numSamples / 2].count() << " ns"
+          << " (adding) | median " << durations[numSamples / 2].count() << " ns"
           << " | p99 " << durations[numSamples * 99 / 100].count() << " ns\n";
+        std::cout << "Book size " << bookSize
+          << " (canceling) | median " << cancels[numSamples / 2].count() << " ns"
+          << " | p99 " << cancels[numSamples * 99 / 100].count() << " ns\n";
+        
     }
 }
